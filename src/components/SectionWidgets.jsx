@@ -566,3 +566,112 @@ export function HabitsTracker() {
     </div>
   )
 }
+
+// 5) Challenges (lightweight weekly goals)
+export function ChallengesBoard() {
+  const [items, setItems] = useLocalStorage('challenges.items', [
+    { id: 'walk-10k', name: 'Walk or bike 10 km', status: 'todo' },
+    { id: 'meatless-2', name: '2 meatless meals', status: 'todo' },
+    { id: 'bus-commute', name: 'Commute by bus once', status: 'todo' },
+  ])
+
+  const cycle = (id) => setItems(items.map(x => x.id === id ? { ...x, status: x.status === 'todo' ? 'doing' : x.status === 'doing' ? 'done' : 'todo' } : x))
+  const add = () => {
+    const name = prompt('New challenge?')
+    if (!name) return
+    setItems([...items, { id: `${Date.now()}`, name, status: 'todo' }])
+  }
+
+  return (
+    <div className="widget-card">
+      <h3>Weekly Challenges</h3>
+      <ul className="challenges">
+        {items.map(x => (
+          <li key={x.id}>
+            <button className={`pill ${x.status}`} onClick={() => cycle(x.id)}>{x.name} — {x.status}</button>
+          </li>
+        ))}
+      </ul>
+      <button onClick={add}>Add challenge</button>
+    </div>
+  )
+}
+
+// 6) Cleanups (simple event list)
+export function CleanupsFinder() {
+  const [events, setEvents] = useLocalStorage('cleanups.events', [
+    { id: '1', title: 'Park cleanup', date: '2025-10-05', where: 'Riverside Park', saved: false },
+    { id: '2', title: 'Beach sweep', date: '2025-10-12', where: 'Sandy Beach', saved: false },
+  ])
+  const toggle = (id) => setEvents(events.map(e => e.id === id ? { ...e, saved: !e.saved } : e))
+  const add = () => {
+    const title = prompt('Event title?')
+    if (!title) return
+    const date = prompt('Date (YYYY-MM-DD)?') || ''
+    const where = prompt('Location?') || ''
+    setEvents([...events, { id: `${Date.now()}`, title, date, where, saved: false }])
+  }
+
+  return (
+    <div className="widget-card">
+      <h3>Cleanups Near You</h3>
+      <ul className="events">
+        {events.map(e => (
+          <li key={e.id} className="event">
+            <div className="event-main">
+              <strong>{e.title}</strong>
+              <span className="muted">{e.date} • {e.where}</span>
+            </div>
+            <button className={`pill ${e.saved ? 'done' : 'todo'}`} onClick={() => toggle(e.id)}>
+              {e.saved ? 'Saved' : 'Save'}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button onClick={add}>Add event</button>
+    </div>
+  )
+}
+
+// 7) Local Groups (simple directory)
+export function LocalGroupsFinder() {
+  const [groups, setGroups] = useLocalStorage('groups.items', [
+    { id: 'g1', name: 'Green Riders', city: 'Springfield', saved: false },
+    { id: 'g2', name: 'Watershed Watch', city: 'Rivertown', saved: false },
+  ])
+  const [q, setQ] = useState('')
+  const filtered = groups.filter(g => (g.name + ' ' + g.city).toLowerCase().includes(q.toLowerCase()))
+  const toggle = (id) => setGroups(groups.map(g => g.id === id ? { ...g, saved: !g.saved } : g))
+  const add = () => {
+    const name = prompt('Group name?')
+    if (!name) return
+    const city = prompt('City?') || ''
+    setGroups([...groups, { id: `${Date.now()}`, name, city, saved: false }])
+  }
+
+  return (
+    <div className="widget-card">
+      <h3>Local Groups</h3>
+      <div className="widget-grid">
+        <label>
+          Search
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or city" />
+        </label>
+      </div>
+      <ul className="events">
+        {filtered.map(g => (
+          <li key={g.id} className="event">
+            <div className="event-main">
+              <strong>{g.name}</strong>
+              <span className="muted">{g.city}</span>
+            </div>
+            <button className={`pill ${g.saved ? 'done' : 'todo'}`} onClick={() => toggle(g.id)}>
+              {g.saved ? 'Saved' : 'Save'}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button onClick={add}>Add group</button>
+    </div>
+  )
+}

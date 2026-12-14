@@ -299,3 +299,270 @@ export function HomeWaterSavings() {
     </div>
   )
 }
+
+// 3) Waste Planner (simple split visual)
+export function WastePlanner() {
+  const [recycle, setRecycle] = useLocalStorage('waste.recycle', 45)
+  const [compost, setCompost] = useLocalStorage('waste.compost', 15)
+  const landfill = Math.max(0, 100 - Number(recycle) - Number(compost))
+  const data = [
+    { name: 'Recycled', value: Math.max(0, Number(recycle)) },
+    { name: 'Compost', value: Math.max(0, Number(compost)) },
+    { name: 'Landfill', value: Math.max(0, landfill) },
+  ]
+
+  return (
+    <div className="widget-card">
+      <h3>Waste Planner</h3>
+      <div className="widget-grid">
+        <label>
+          Recycled (%)
+          <input type="range" min="0" max="100" value={recycle} onChange={(e) => setRecycle(e.target.value)} />
+        </label>
+        <label>
+          Compost (%)
+          <input type="range" min="0" max="100" value={compost} onChange={(e) => setCompost(e.target.value)} />
+        </label>
+      </div>
+      <div className="widget-chart">
+        <ResponsiveContainer width="100%" height={220}>
+          <PieChart>
+            <Pie data={data} dataKey="value" nameKey="name" innerRadius={50} outerRadius={90} paddingAngle={3}>
+              {data.map((_, idx) => (
+                <Cell key={`cell-${idx}`} fill={COLORS[idx % COLORS.length]} />
+              ))}
+            </Pie>
+            <RTooltip formatter={(val, name) => [`${val}%`, name]} contentStyle={{ background: 'var(--surface)', border: `1px solid var(--border)`, borderRadius: 8 }} labelStyle={{ color: 'var(--text)' }} itemStyle={{ color: 'var(--text)' }} />
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  )
+}
+
+// 4) Daily Habits (enhanced tracker)
+export function HabitsTracker() {
+  const [habits, setHabits] = useLocalStorage('habits.items', [
+    { id: 'bring-bottle', name: 'Bring a reusable bottle', category: 'Reduce Waste', streak: 0, done: false, impact: 'Saves 1 plastic bottle' },
+    { id: 'turn-off-lights', name: 'Turn off lights when leaving', category: 'Save Energy', streak: 0, done: false, impact: 'Reduces 0.5kg CO₂' },
+    { id: 'shorter-shower', name: 'Take shorter showers (5 min)', category: 'Save Water', streak: 0, done: false, impact: 'Saves 30L water' },
+    { id: 'walk-bike', name: 'Walk or bike for short trips', category: 'Transport', streak: 0, done: false, impact: 'Avoids car emissions' },
+  ])
+
+  const [newHabit, setNewHabit] = useState('')
+  const [newCategory, setNewCategory] = useState('Save Energy')
+  const [newImpact, setNewImpact] = useState('')
+  const [showAddForm, setShowAddForm] = useState(false)
+
+  const categories = ['Save Energy', 'Save Water', 'Reduce Waste', 'Transport', 'Food', 'Other']
+
+  const toggle = (id) => {
+    setHabits(habits.map(h => {
+      if (h.id === id) {
+        const newDone = !h.done
+        return {
+          ...h,
+          done: newDone,
+          streak: newDone ? h.streak + 1 : Math.max(0, h.streak - 1)
+        }
+      }
+      return h
+    }))
+  }
+
+  const deleteHabit = (id) => {
+    setHabits(habits.filter(h => h.id !== id))
+  }
+
+  const addHabit = () => {
+    if (!newHabit.trim()) return
+    const habit = {
+      id: `${Date.now()}`,
+      name: newHabit.trim(),
+      category: newCategory,
+      impact: newImpact.trim() || 'Positive impact',
+      streak: 0,
+      done: false
+    }
+    setHabits([...habits, habit])
+    setNewHabit('')
+    setNewImpact('')
+    setShowAddForm(false)
+  }
+
+  const resetDaily = () => {
+    setHabits(habits.map(h => ({ ...h, done: false })))
+  }
+
+  const completedToday = habits.filter(h => h.done).length
+  const totalHabits = habits.length
+  const completionRate = totalHabits > 0 ? Math.round((completedToday / totalHabits) * 100) : 0
+
+  const groupedHabits = habits.reduce((acc, habit) => {
+    const cat = habit.category || 'Other'
+    const safe = {
+      ...habit,
+      name: habit.name || 'Habit',
+      impact: habit.impact || 'Positive impact',
+      category: cat,
+    }
+    if (!acc[cat]) acc[cat] = []
+    acc[cat].push(safe)
+    return acc
+  }, {})
+
+  return (
+    <div className="widget-card">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+        <h3>Daily Habits</h3>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+          <span className="completion-badge" style={{
+            background: `linear-gradient(90deg, var(--brand) ${completionRate}%, var(--border) ${completionRate}%)`,
+            padding: '0.25rem 0.5rem',
+            borderRadius: '12px',
+            fontSize: '0.85rem',
+            fontWeight: '600',
+            color: completionRate > 50 ? 'white' : 'var(--text)'
+          }}>
+            {completedToday}/{totalHabits} ({completionRate}%)
+          </span>
+          <button onClick={resetDaily} style={{ fontSize: '0.8rem', padding: '0.25rem 0.5rem' }}>Reset Day</button>
+        </div>
+      </div>
+
+      {Object.entries(groupedHabits).map(([category, categoryHabits]) => (
+        <div key={category} style={{ marginBottom: '1rem' }}>
+          <h4 style={{
+            fontSize: '0.9rem',
+            color: 'var(--brand)',
+            margin: '0 0 0.5rem 0',
+            borderBottom: '1px solid var(--border)',
+            paddingBottom: '0.25rem'
+          }}>
+            {category}
+          </h4>
+          <ul className="checklist" style={{ marginLeft: '0.5rem' }}>
+            {categoryHabits.map(h => (
+              <li key={h.id} style={{ marginBottom: '0.5rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <label className={`row ${h.done ? 'done' : ''}`} style={{ flex: 1, cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={h.done}
+                      onChange={() => toggle(h.id)}
+                      style={{ marginRight: '0.5rem' }}
+                    />
+                    <div>
+                      <span style={{ fontWeight: h.done ? '400' : '500' }}>{h.name || 'Habit'}</span>
+                      {h.streak > 0 && (
+                        <span style={{
+                          marginLeft: '0.5rem',
+                          fontSize: '0.8rem',
+                          color: 'var(--brand)',
+                          fontWeight: '600'
+                        }}>
+                          🔥 {h.streak}
+                        </span>
+                      )}
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.1rem' }}>
+                        {h.impact || 'Positive impact'}
+                      </div>
+                    </div>
+                  </label>
+                  <button
+                    onClick={() => deleteHabit(h.id)}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: 'var(--text-muted)',
+                      cursor: 'pointer',
+                      padding: '0.25rem',
+                      fontSize: '0.8rem'
+                    }}
+                    title="Delete habit"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+
+      {!showAddForm ? (
+        <button onClick={() => setShowAddForm(true)} style={{ width: '100%', marginTop: '0.5rem' }}>
+          + Add New Habit
+        </button>
+      ) : (
+        <div style={{
+          border: '1px solid var(--border)',
+          borderRadius: '0.5rem',
+          padding: '0.75rem',
+          marginTop: '0.5rem',
+          background: 'var(--surface-2)'
+        }}>
+          <div className="widget-grid" style={{ gap: '0.5rem' }}>
+            <label>
+              Habit Name
+              <input
+                type="text"
+                value={newHabit}
+                onChange={(e) => setNewHabit(e.target.value)}
+                placeholder="e.g., Use reusable bags"
+                autoFocus
+              />
+            </label>
+            <label>
+              Category
+              <select value={newCategory} onChange={(e) => setNewCategory(e.target.value)}>
+                {categories.map(cat => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Impact (optional)
+              <input
+                type="text"
+                value={newImpact}
+                onChange={(e) => setNewImpact(e.target.value)}
+                placeholder="e.g., Saves plastic waste"
+              />
+            </label>
+          </div>
+          <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem' }}>
+            <button onClick={addHabit} disabled={!newHabit.trim()}>Add Habit</button>
+            <button onClick={() => setShowAddForm(false)} style={{ background: 'var(--border)' }}>Cancel</button>
+          </div>
+        </div>
+      )}
+
+      {totalHabits > 0 && (
+        <div style={{
+          marginTop: '1rem',
+          padding: '0.75rem',
+          background: 'var(--surface-2)',
+          borderRadius: '0.5rem',
+          textAlign: 'center'
+        }}>
+          <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+            {completionRate === 100 ?
+              "🎉 Perfect day! All habits completed!" :
+              completionRate >= 75 ?
+              "💪 Great job! You're almost there!" :
+              completionRate >= 50 ?
+              "👍 Good progress! Keep it up!" :
+              "🌱 Every small action counts!"
+            }
+          </div>
+        </div>
+      )}
+
+      {/* Gamified mini‑challenge */}
+      <div style={{ marginTop: '1rem' }}>
+        <EcoChallenge />
+      </div>
+    </div>
+  )
+}
